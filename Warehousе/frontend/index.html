@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- PWA МЕТАТЕГИ -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Учет склада">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <title>Учет склада - Система управления</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; min-height: 100vh; }
+        
+        #authScreen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .auth-card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 420px;
+        }
+        .auth-card h2 { color: #333; font-weight: 700; margin-bottom: 10px; }
+        .auth-card .subtitle { color: #666; margin-bottom: 30px; }
+        .auth-card .form-control {
+            border-radius: 10px;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+        .auth-card .form-control:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .auth-card .btn-login {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 16px;
+            width: 100%;
+            color: white;
+            transition: transform 0.2s;
+        }
+        .auth-card .btn-login:hover { transform: translateY(-2px); }
+        .auth-error { color: #dc3545; font-size: 14px; margin-top: 10px; display: none; }
+
+        #mainApp { display: none; }
+        
+        .sidebar {
+            background: #1a1a2e;
+            color: white;
+            min-height: 100vh;
+            padding: 0;
+            position: fixed;
+            width: 250px;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 1000;
+            transition: all 0.3s;
+            overflow-y: auto;
+        }
+        .sidebar .brand {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .sidebar .brand i { margin-right: 10px; color: #667eea; }
+        .sidebar .user-info {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 14px;
+        }
+        .sidebar .user-info .name { font-weight: 600; }
+        .sidebar .user-info .role { color: #8a8a8a; font-size: 12px; }
+        .sidebar .nav { padding: 10px 0; }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.7);
+            padding: 12px 20px;
+            border-radius: 0;
+            margin: 2px 10px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .sidebar .nav-link:hover { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar .nav-link.active { background: #667eea; color: white; }
+        .sidebar .nav-link i { margin-right: 12px; width: 20px; text-align: center; }
+
+        .content {
+            margin-left: 250px;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .content .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .content .header h3 { font-weight: 600; color: #1a1a2e; }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: transform 0.3s;
+            margin-bottom: 20px;
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-card .icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .stat-card .icon.blue { background: #e3f2fd; color: #1976d2; }
+        .stat-card .icon.green { background: #e8f5e9; color: #388e3c; }
+        .stat-card .icon.orange { background: #fff3e0; color: #f57c00; }
+        .stat-card .icon.red { background: #ffebee; color: #d32f2f; }
+        .stat-card .number { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+        .stat-card .label { color: #666; font-size: 14px; }
+
+        .table-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            overflow-x: auto;
+        }
+        .table-container h5 { margin-bottom: 15px; font-weight: 600; }
+        .table th { background: #f8f9fa; font-weight: 600; border-bottom: 2px solid #dee2e6; }
+        .table td { vertical-align: middle; }
+
+        .form-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .form-card .form-control, .form-card .form-select {
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            padding: 10px 14px;
+        }
+        .form-card .form-control:focus, .form-card .form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .page-section { display: none; animation: fadeIn 0.3s; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+        .toast-custom {
+            background: white;
+            border-radius: 12px;
+            padding: 16px 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 10px;
+            min-width: 300px;
+            animation: slideIn 0.3s;
+        }
+        .toast-custom.success { border-left: 4px solid #28a745; }
+        .toast-custom.error { border-left: 4px solid #dc3545; }
+        .toast-custom.warning { border-left: 4px solid #ffc107; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .badge-income { background: #28a745; color: white; }
+        .badge-outcome { background: #dc3545; color: white; }
+
+        .sidebar-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: #1a1a2e;
+            font-size: 24px;
+            padding: 10px;
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+            }
+            .sidebar.open { transform: translateX(0); }
+            .content { margin-left: 0; }
+            .sidebar-toggle { display: block; }
+            .stat-card .number { font-size: 22px; }
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #667eea; border-radius: 3px; }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Auth Screen -->
+    <div id="authScreen">
+        <div class="auth-card">
+            <h2>📦 Учет склада</h2>
+            <p class="subtitle">Войдите в систему управления</p>
+            <form id="loginForm" onsubmit="login(event)">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Логин</label>
+                    <input type="text" id="loginUsername" class="form-control" placeholder="Введите логин" value="admin" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Пароль</label>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="Введите пароль" value="admin123" required>
+                </div>
+                <button type="submit" class="btn-login" id="loginBtn">
+                    <span id="loginBtnText">Войти</span>
+                    <span id="loginBtnSpinner" class="loading-spinner" style="display:none;"></span>
+                </button>
+                <div class="auth-error" id="loginError">Неверный логин или пароль</div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="brand">
+                <i class="bi bi-box-seam"></i> Склад
+            </div>
+            <div class="user-info">
+                <div class="name" id="userName">Загрузка...</div>
+                <div class="role" id="userRole">-</div>
+            </div>
+            <ul class="nav flex-column">
+                <li class="nav-item">
+                    <a class="nav-link active" data-page="dashboard" onclick="showPage('dashboard')">
+                        <i class="bi bi-speedometer2"></i> Панель
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="products" onclick="showPage('products')">
+                        <i class="bi bi-box"></i> Товары
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="income" onclick="showPage('income')">
+                        <i class="bi bi-arrow-down-circle"></i> Приход
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="outcome" onclick="showPage('outcome')">
+                        <i class="bi bi-arrow-up-circle"></i> Расход
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="loading" onclick="showPage('loading')">
+                        <i class="bi bi-truck"></i> Загрузка
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-page="history" onclick="showPage('history')">
+                        <i class="bi bi-clock-history"></i> История
+                    </a>
+                </li>
+                <li class="nav-item" id="adminMenu" style="display:none;">
+                    <a class="nav-link" data-page="users" onclick="showPage('users')">
+                        <i class="bi bi-people"></i> Пользователи
+                    </a>
+                </li>
+                <li class="nav-item mt-3">
+                    <a class="nav-link text-danger" onclick="logout()">
+                        <i class="bi bi-box-arrow-right"></i> Выход
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <div class="header">
+                <div>
+                    <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+                    <h3 id="pageTitle">Панель управления</h3>
+                </div>
+                <button class="btn btn-outline-danger btn-sm" onclick="logout()">
+                    <i class="bi bi-box-arrow-right"></i> Выход
+                </button>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="page-dashboard" class="page-section active">
+                <div class="row" id="dashboardStats">
+                    <div class="col-md-3 col-sm-6">
+                        <div class="stat-card">
+                            <div class="icon blue"><i class="bi bi-box"></i></div>
+                            <div class="number" id="statProducts">0</div>
+                            <div class="label">Всего товаров</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <div class="stat-card">
+                            <div class="icon green"><i class="bi bi-arrow-repeat"></i></div>
+                            <div class="number" id="statOperations">0</div>
+                            <div class="label">Операций</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <div class="stat-card">
+                            <div class="icon orange"><i class="bi bi-truck"></i></div>
+                            <div class="number" id="statLoadings">0</div>
+                            <div class="label">Загрузок</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 col-sm-6">
+                        <div class="stat-card">
+                            <div class="icon red"><i class="bi bi-exclamation-triangle"></i></div>
+                            <div class="number" id="statLowStock">0</div>
+                            <div class="label">Низкий запас</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="table-container">
+                            <h5>📋 Последние операции</h5>
+                            <div id="recentOperations">Загрузка...</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="table-container">
+                            <h5>⚠️ Товары с низким запасом</h5>
+                            <div id="lowStockProducts">Загрузка...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRODUCTS -->
+            <div id="page-products" class="page-section">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4>📦 Товары</h4>
+                    <button class="btn btn-primary" onclick="showProductModal()">
+                        <i class="bi bi-plus-circle"></i> Добавить товар
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Название</th>
+                                <th>SKU</th>
+                                <th>Цена</th>
+                                <th>Остаток</th>
+                                <th>Min</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- INCOME -->
+            <div id="page-income" class="page-section">
+                <h4>📥 Приход товара</h4>
+                <div class="form-card">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Товар</label>
+                            <select id="incomeProduct" class="form-select"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Количество</label>
+                            <input type="number" id="incomeQuantity" class="form-control" min="1" value="1">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Примечание</label>
+                            <input type="text" id="incomeNote" class="form-control" placeholder="Опционально">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-success w-100" onclick="addIncome()">
+                                <i class="bi bi-plus-lg"></i> Приход
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container mt-3">
+                    <h5>Последние приходы</h5>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr><th>Товар</th><th>Кол-во</th><th>Дата</th><th>Пользователь</th></tr>
+                        </thead>
+                        <tbody id="incomeHistory"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- OUTCOME -->
+            <div id="page-outcome" class="page-section">
+                <h4>📤 Расход товара</h4>
+                <div class="form-card">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Товар</label>
+                            <select id="outcomeProduct" class="form-select"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Количество</label>
+                            <input type="number" id="outcomeQuantity" class="form-control" min="1" value="1">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Примечание</label>
+                            <input type="text" id="outcomeNote" class="form-control" placeholder="Опционально">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-danger w-100" onclick="addOutcome()">
+                                <i class="bi bi-dash-lg"></i> Расход
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container mt-3">
+                    <h5>Последние расходы</h5>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr><th>Товар</th><th>Кол-во</th><th>Дата</th><th>Пользователь</th></tr>
+                        </thead>
+                        <tbody id="outcomeHistory"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- LOADING -->
+            <div id="page-loading" class="page-section">
+                <h4>🚛 Загрузка в автомобиль</h4>
+                <div class="form-card">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Автомобиль</label>
+                            <select id="loadingCar" class="form-select"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold">Товар</label>
+                            <select id="loadingProduct" class="form-select"></select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label fw-bold">Количество</label>
+                            <input type="number" id="loadingQuantity" class="form-control" min="1" value="1">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button class="btn btn-primary w-100" onclick="addLoading()">
+                                <i class="bi bi-truck"></i> Загрузить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="table-container mt-3">
+                    <h5>История загрузок</h5>
+                    <table class="table table-hover">
+                        <thead>
+                            <tr><th>Автомобиль</th><th>Водитель</th><th>Товар</th><th>Кол-во</th><th>Дата</th><th>Статус</th></tr>
+                        </thead>
+                        <tbody id="loadingTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- HISTORY -->
+            <div id="page-history" class="page-section">
+                <h4>📜 История операций</h4>
+                <div class="table-container">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr><th>Дата</th><th>Товар</th><th>Тип</th><th>Кол-во</th><th>Пользователь</th><th>Примечание</th></tr>
+                        </thead>
+                        <tbody id="historyTable"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- USERS -->
+            <div id="page-users" class="page-section">
+                <h4>👥 Пользователи</h4>
+                <button class="btn btn-primary mb-3" onclick="showUserModal()">
+                    <i class="bi bi-plus-circle"></i> Добавить пользователя
+                </button>
+                <div class="table-container">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr><th>ID</th><th>Логин</th><th>ФИО</th><th>Роль</th><th>Статус</th></tr>
+                        </thead>
+                        <tbody id="usersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div class="modal fade" id="productModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавить товар</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Название</label>
+                        <input type="text" id="productName" class="form-control" placeholder="Введите название">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">SKU (артикул)</label>
+                        <input type="text" id="productSku" class="form-control" placeholder="Например: PR-001">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Описание</label>
+                        <textarea id="productDesc" class="form-control" rows="2" placeholder="Описание товара"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Цена</label>
+                            <input type="number" id="productPrice" class="form-control" placeholder="0">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Минимальный запас</label>
+                            <input type="number" id="productMinStock" class="form-control" placeholder="0">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="addProduct()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Modal -->
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Добавить пользователя</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Логин</label>
+                        <input type="text" id="userUsername" class="form-control" placeholder="Введите логин">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Пароль</label>
+                        <input type="password" id="userPassword" class="form-control" placeholder="Введите пароль">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">ФИО</label>
+                        <input type="text" id="userFullName" class="form-control" placeholder="Введите ФИО">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Роль</label>
+                        <select id="userRoleSelect" class="form-select">
+                            <option value="employee">Сотрудник</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="addUser()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- РЕГИСТРАЦИЯ SERVICE WORKER -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js')
+                .then(function(registration) {
+                    console.log('✅ Service Worker зарегистрирован успешно!');
+                })
+                .catch(function(error) {
+                    console.log('❌ Ошибка регистрации Service Worker:', error);
+                });
+        }
+    </script>
+
+    <script>
+        // ============================================================
+        // КОНФИГУРАЦИЯ - ЗДЕСЬ МЕНЯЕМ АДРЕС СЕРВЕРА!
+        // ============================================================
+        // ⚠️ ВМЕСТО localhost ВСТАВЬТЕ ВАШУ ССЫЛКУ ИЗ RENDER!
+        // Пример: https://ваш-проект.onrender.com
+        const API_URL = 'https://ваш-проект.onrender.com';
+        
+        let token = localStorage.getItem('token');
+        let currentUser = null;
+
+        function showToast(message, type) {
+            type = type || 'success';
+            var container = document.getElementById('toastContainer');
+            var toast = document.createElement('div');
+            toast.className = 'toast-custom ' + type;
+            var icon = type === 'success' ? '✅' : (type === 'error' ? '❌' : '⚠️');
+            toast.innerHTML = icon + ' ' + message;
+            container.appendChild(toast);
+            setTimeout(function() {
+                toast.style.opacity = '0';
+                setTimeout(function() { toast.remove(); }, 300);
+            }, 3000);
+        }
+
+        async function login(e) {
+            e.preventDefault();
+            var username = document.getElementById('loginUsername').value;
+            var password = document.getElementById('loginPassword').value;
+            
+            document.getElementById('loginBtnText').style.display = 'none';
+            document.getElementById('loginBtnSpinner').style.display = 'inline-block';
+            document.getElementById('loginError').style.display = 'none';
+
+            try {
+                var formData = new URLSearchParams();
+                formData.append('username', username);
+                formData.append('password', password);
+
+                var resp = await fetch(API_URL + '/token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData
+                });
+
+                if (!resp.ok) throw new Error('Неверный логин или пароль');
+                
+                var data = await resp.json();
+                token = data.access_token;
+                currentUser = data.user;
+                localStorage.setItem('token', token);
+                localStorage.setItem('user', JSON.stringify(currentUser));
+                
+                showToast('Добро пожаловать, ' + currentUser.full_name + '!');
+                initApp();
+            } catch (error) {
+                document.getElementById('loginError').textContent = error.message;
+                document.getElementById('loginError').style.display = 'block';
+            } finally {
+                document.getElementById('loginBtnText').style.display = 'inline';
+                document.getElementById('loginBtnSpinner').style.display = 'none';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            token = null;
+            currentUser = null;
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('authScreen').style.display = 'flex';
+            document.getElementById('loginPassword').value = '';
+        }
+
+        async function apiFetch(endpoint, options) {
+            options = options || {};
+            var headers = {
+                'Content-Type': 'application/json'
+            };
+            if (options.headers) {
+                for (var key in options.headers) {
+                    headers[key] = options.headers[key];
+                }
+            }
+            if (token) {
+                headers['Authorization'] = 'Bearer ' + token;
+            }
+            var resp = await fetch(API_URL + endpoint, {
+                method: options.method || 'GET',
+                headers: headers,
+                body: options.body || null
+            });
+            if (resp.status === 401) {
+                logout();
+                throw new Error('Сессия истекла');
+            }
+            if (!resp.ok) {
+                var err = await resp.text();
+                throw new Error(err || 'Ошибка запроса');
+            }
+            return resp.json();
+        }
+
+        function initApp() {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            
+            var user = JSON.parse(localStorage.getItem('user') || '{}');
+            document.getElementById('userName').textContent = user.full_name || 'Пользователь';
+            document.getElementById('userRole').textContent = user.role === 'admin' ? '👑 Администратор' : '👤 Сотрудник';
+            
+            if (user.role === 'admin') {
+                document.getElementById('adminMenu').style.display = 'block';
+            }
+            
+            loadDashboard();
+            loadProducts();
+            loadOperations();
+            loadLoadings();
+            loadUsers();
+            updateSelects();
+            initCars();
+        }
+
+        function showPage(page) {
+            var sections = document.querySelectorAll('.page-section');
+            for (var i = 0; i < sections.length; i++) {
+                sections[i].classList.remove('active');
+            }
+            document.getElementById('page-' + page).classList.add('active');
+            
+            var links = document.querySelectorAll('.sidebar .nav-link');
+            for (var j = 0; j < links.length; j++) {
+                links[j].classList.remove('active');
+            }
+            var activeLink = document.querySelector('.sidebar .nav-link[data-page="' + page + '"]');
+            if (activeLink) activeLink.classList.add('active');
+            
+            var titles = {
+                dashboard: 'Панель управления',
+                products: 'Товары',
+                income: 'Приход товара',
+                outcome: 'Расход товара',
+                loading: 'Загрузка в автомобиль',
+                history: 'История операций',
+                users: 'Пользователи'
+            };
+            document.getElementById('pageTitle').textContent = titles[page] || page;
+            
+            if (page === 'dashboard') loadDashboard();
+            if (page === 'products') loadProducts();
+            if (page === 'history') loadOperations();
+            if (page === 'loading') loadLoadings();
+            if (page === 'users') loadUsers();
+            if (page === 'income' || page === 'outcome') updateSelects();
+            
+            document.getElementById('sidebar').classList.remove('open');
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        async function loadDashboard() {
+            try {
+                var data = await apiFetch('/api/dashboard/stats');
+                document.getElementById('statProducts').textContent = data.total_products || 0;
+                document.getElementById('statOperations').textContent = data.total_operations || 0;
+                document.getElementById('statLoadings').textContent = data.total_loadings || 0;
+                document.getElementById('statLowStock').textContent = (data.low_stock_products || []).length || 0;
+
+                var opsHtml = '';
+                var recentOps = data.recent_operations || [];
+                for (var i = 0; i < recentOps.length; i++) {
+                    var op = recentOps[i];
+                    var typeText = op.type === 'income' ? '➕ Приход' : '➖ Расход';
+                    var badgeClass = op.type === 'income' ? 'badge-income' : 'badge-outcome';
+                    opsHtml += '<div class="d-flex justify-content-between align-items-center border-bottom py-2">';
+                    opsHtml += '<span><strong>' + op.product_name + '</strong></span>';
+                    opsHtml += '<span><span class="badge ' + badgeClass + '">' + typeText + '</span> <strong>' + op.quantity + '</strong></span>';
+                    opsHtml += '<span class="text-muted small">' + new Date(op.created_at).toLocaleString() + '</span>';
+                    opsHtml += '</div>';
+                }
+                if (!opsHtml) opsHtml = '<div class="text-muted">Нет операций</div>';
+                document.getElementById('recentOperations').innerHTML = opsHtml;
+
+                var lowHtml = '';
+                var lowStock = data.low_stock_products || [];
+                for (var j = 0; j < lowStock.length; j++) {
+                    var p = lowStock[j];
+                    lowHtml += '<div class="d-flex justify-content-between align-items-center border-bottom py-2">';
+                    lowHtml += '<span><strong>' + p.name + '</strong></span>';
+                    lowHtml += '<span class="text-danger">Остаток: ' + p.current_stock + ' / Min: ' + p.min_stock + '</span>';
+                    lowHtml += '</div>';
+                }
+                if (!lowHtml) lowHtml = '<div class="text-muted">Все товары в норме ✅</div>';
+                document.getElementById('lowStockProducts').innerHTML = lowHtml;
+            } catch (error) {
+                showToast('Ошибка загрузки панели: ' + error.message, 'error');
+            }
+        }
+
+        async function loadProducts() {
+            try {
+                var data = await apiFetch('/api/products');
+                var html = '';
+                for (var i = 0; i < data.length; i++) {
+                    var p = data[i];
+                    var stockClass = p.current_stock <= p.min_stock ? 'text-danger fw-bold' : '';
+                    html += '<tr>';
+                    html += '<td>' + p.id + '</td>';
+                    html += '<td><strong>' + p.name + '</strong></td>';
+                    html += '<td><code>' + p.sku + '</code></td>';
+                    html += '<td>' + p.price.toLocaleString() + ' ₸</td>';
+                    html += '<td><span class="' + stockClass + '">' + p.current_stock + '</span></td>';
+                    html += '<td>' + p.min_stock + '</td>';
+                    html += '<td><button class="btn btn-sm btn-outline-danger" onclick="deleteProduct(' + p.id + ')"><i class="bi bi-trash"></i></button></td>';
+                    html += '</tr>';
+                }
+                if (!html) html = '<tr><td colspan="7" class="text-center text-muted">Нет товаров</td></tr>';
+                document.getElementById('productsTable').innerHTML = html;
+            } catch (error) {
+                showToast('Ошибка загрузки товаров: ' + error.message, 'error');
+            }
+        }
+
+        function showProductModal() {
+            document.getElementById('productName').value = '';
+            document.getElementById('productSku').value = '';
+            document.getElementById('productDesc').value = '';
+            document.getElementById('productPrice').value = '';
+            document.getElementById('productMinStock').value = '';
+            var modal = new bootstrap.Modal(document.getElementById('productModal'));
+            modal.show();
+        }
+
+        async function addProduct() {
+            var data = {
+                name: document.getElementById('productName').value,
+                sku: document.getElementById('productSku').value,
+                description: document.getElementById('productDesc').value,
+                price: parseFloat(document.getElementById('productPrice').value) || 0,
+                min_stock: parseInt(document.getElementById('productMinStock').value) || 0
+            };
+            if (!data.name || !data.sku) {
+                showToast('Заполните название и SKU', 'error');
+                return;
+            }
+            try {
+                await apiFetch('/api/products', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
+                showToast('Товар добавлен ✅');
+                loadProducts();
+                updateSelects();
+            } catch (error) {
+                showToast('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteProduct(id) {
+            if (!confirm('Удалить товар?')) return;
+            try {
+                await apiFetch('/api/products/' + id, { method: 'DELETE' });
+                showToast('Товар удален');
+                loadProducts();
+                updateSelects();
+            } catch (error) {
+                showToast('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        async function updateSelects() {
+            try {
+                var products = await apiFetch('/api/products');
+                var selects = ['incomeProduct', 'outcomeProduct', 'loadingProduct'];
+                for (var i = 0; i < selects.length; i++) {
+                    var sel = document.getElementById(selects[i]);
+                    if (!sel) continue;
+                    var current = sel.value;
+                    var options = '';
+                    for (var j = 0; j < products.length; j++) {
+                        var p = products[j];
+                        options += '<option value="' + p.id + '">' + p.name + ' (' + p.current_stock + ' шт.)</option>';
+                    }
+                    sel.innerHTML = options;
+                    if (current) sel.value = current;
+                }
+            } catch (error) {}
+        }
+
+        async function addIncome() {
+            var productId = document.getElementById('incomeProduct').value;
+            var quantity = parseInt(document.getElementById('incomeQuantity').value);
+            var note = document.getElementById('incomeNote').value;
+            if (!productId || !quantity) { showToast('Выберите товар и укажите количество', 'error'); return; }
+            try {
+                await apiFetch('/api/operations', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        product_id: parseInt(productId),
+                        type: 'income',
+                        quantity: quantity,
+                        note: note || 'Приход'
+                    })
+                });
+                showToast('Приход ' + quantity + ' шт. оформлен ✅');
+                document.getElementById('incomeQuantity').value = 1;
+                document.getElementById('incomeNote').value = '';
+                loadDashboard();
+                loadOperations();
+                updateSelects();
+                loadProducts();
+            } catch (error) {
+                showToast('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        async function addOutcome() {
+            var productId = document.getElementById('outcomeProduct').value;
+            var quantity = parseInt(document.getElementById('outcomeQuantity').value);
+            var note = document.getElementById('outcomeNote').value;
+            if (!productId || !quantity) { showToast('Выберите товар и укажите количество', 'error'); return; }
+            try {
+                await apiFetch('/api/operations', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        product_id: parseInt(productId),
+                        type: 'outcome',
+                        quantity: quantity,
+                        note: note || 'Расход'
+                    })
+                });
+                showToast('Расход ' + quantity + ' шт. оформлен ✅');
+                document.getElementById('outcomeQuantity').value = 1;
+                document.getElementById('outcomeNote').value = '';
+                loadDashboard();
+                loadOperations();
+                updateSelects();
+                loadProducts();
+            } catch (error) {
+                showToast('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        async function loadOperations() {
+            try {
+                var data = await apiFetch('/api/operations?limit=200');
+                var html = '';
+                for (var i = 0; i < data.length; i++) {
+                    var op = data[i];
+                    var typeText = op.type === 'income' ? '📥 Приход' : '📤 Расход';
+                    var badgeClass = op.type === 'income' ? 'badge-income' : 'badge-outcome';
+                    html += '<tr>';
+                    html += '<td>' + new Date(op.created_at).toLocaleString() + '</td>';
+                    html += '<td><strong>' + (op.product ? op.product.name : 'Товар удален') + '</strong></td>';
+                    html += '<td><span class="badge ' + badgeClass + '">' + typeText + '</span></td>';
+                    html += '<td><strong>' + op.quantity + '</strong></td>';
+                    html += '<td>' + (op.user_id || '-') + '</td>';
+                    html += '<td class="text-muted small">' + (op.note || '-') + '</td>';
+                    html += '</tr>';
+                }
+                if (!html) html = '<tr><td colspan="6" class="text-center text-muted">Нет операций</td></tr>';
+                document.getElementById('historyTable').innerHTML = html;
+                
+                var incomes = data.filter(function(op) { return op.type === 'income'; }).slice(0, 10);
+                var incomeHtml = '';
+                for (var j = 0; j < incomes.length; j++) {
+                    var op = incomes[j];
+                    incomeHtml += '<tr><td>' + (op.product ? op.product.name : '-') + '</td><td><strong>' + op.quantity + '</strong></td><td>' + new Date(op.created_at).toLocaleString() + '</td><td>' + (op.user_id || '-') + '</td></tr>';
+                }
+                if (!incomeHtml) incomeHtml = '<tr><td colspan="4" class="text-muted">Нет приходов</td></tr>';
+                document.getElementById('incomeHistory').innerHTML = incomeHtml;
+                
+                var outcomes = data.filter(function(op) { return op.type === 'outcome'; }).slice(0, 10);
+                var outcomeHtml = '';
+                for (var k = 0; k < outcomes.length; k++) {
+                    var op = outcomes[k];
+                    outcomeHtml += '<tr><td>' + (op.product ? op.product.name : '-') + '</td><td><strong>' + op.quantity + '</strong></td><td>' + new Date(op.created_at).toLocaleString() + '</td><td>' + (op.user_id || '-') + '</td></tr>';
+                }
+                if (!outcomeHtml) outcomeHtml = '<tr><td colspan="4" class="text-muted">Нет расходов</td></tr>';
+                document.getElementById('outcomeHistory').innerHTML = outcomeHtml;
+            } catch (error) {
+                showToast('Ошибка загрузки истории: ' + error.message, 'error');
+            }
+        }
+
+        async function loadLoadings() {
+            try {
+                var data = await apiFetch('/api/loadings');
+                var html = '';
+                for (var i = 0; i < data.length; i++) {
+                    var l = data[i];
+                    var statusText = l.status === 'delivered' ? '✅ Доставлен' : '⏳ В пути';
+                    var statusClass = l.status === 'delivered' ? 'bg-success' : 'bg-warning';
+                    html += '<tr>';
+                    html += '<td>' + (l.car ? l.car.number : '-') + '</td>';
+                    html += '<td>' + (l.car ? l.car.driver_name : '-') + '</td>';
+                    html += '<td>' + (l.product ? l.product.name : '-') + '</td>';
+                    html += '<td><strong>' + l.quantity + '</strong></td>';
+                    html += '<td>' + new Date(l.loading_date).toLocaleString() + '</td>';
+                    html += '<td><span class="badge ' + statusClass + '">' + statusText + '</span></td>';
+                    html += '</tr>';
+                }
+                if (!html) html = '<tr><td colspan="6" class="text-center text-muted">Нет загрузок</td></tr>';
+                document.getElementById('loadingTable').innerHTML = html;
+            } catch (error) {
+                showToast('Ошибка загрузки загрузок: ' + error.message, 'error');
+            }
+        }
+
+        async function updateCarSelect() {
+            try {
+                var cars = await apiFetch('/api/cars');
+                var sel = document.getElementById('loadingCar');
+                var options = '';
+                for (var i = 0; i < cars.length; i++) {
+                    var c = cars[i];
+                    options += '<option value="' + c.id + '">' + c.number + ' - ' + c.driver_name + '</option>';
+                }
+                sel.innerHTML = options;
+            } catch (error) {}
+        }
+
+        async function addLoading() {
+            var carId = document.getElementById('loadingCar').value;
+            var productId = document.getElementById('loadingProduct').value;
+            var quantity = parseInt(document.getElementById('loadingQuantity').value);
+            if (!carId || !productId || !quantity) {
+                showToast('Заполните все поля', 'error');
+                return;
+            }
+            try {
+                await apiFetch('/api/loadings', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        car_id: parseInt(carId),
+                        product_id: parseInt(productId),
+                        quantity: quantity
+                    })
+                });
+                showToast('Загрузка ' + quantity + ' шт. оформлена ✅');
+                document.getElementById('loadingQuantity').value = 1;
+                loadLoadings();
+                loadDashboard();
+                updateSelects();
+                loadProducts();
+            } catch (error) {
+                showToast('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        async function loadUsers() {
+            try {
+                var data = await apiFetch('/api/users');
+                var html = '';
+                for (var i = 0; i < data.length; i++) {
+                    var u = data[i];
+                    var roleClass = u.role === 'admin' ? 'bg-primary' : 'bg-secondary';
+                    var roleText = u.role === 'admin' ? 'Админ' : 'Сотрудник';
+                    var statusClass = u.is_active ? 'bg-success' : 'bg-danger';
+                    var statusText = u.is_active ? 'Активен' : 'Заблокирован';
+                    html += '<tr>';
+                    html += '<td>' + u.id + '</td>';
+                    html += '<td><strong>' + u.username + '</strong></td>';
+                    html += '<td>' + u.full_name + '</td>';
+                    html += '<td><span class="badge ' + roleClass + '">' + roleText + '</span></td>';
+                    html += '<td><span class="badge ' + statusClass + '">' + statusText + '</span></td>';
+                    html += '</tr>';
+                }
+                if (!html) html = '<tr><td colspan="5" class="text-center text-muted">Нет пользователей</td></tr>';
+                document.getElementById('usersTable').innerHTML = html;
+            } catch (error) {}
+        }
+
+        function showUserModal() {
+            document.getElementById('userUsername').value = '';
+            document.getElementById('userPassword').value = '';
+            document.getElementById('userFullName').value = '';
+            document.getElementById('userRoleSelect').value = 'employee';
+            var modal = new bootstrap.Modal(document.getElementById('userModal'));
+            modal.show();
+        }
+
+        async function addUser() {
+            var data = {
+                username: document.getElementById('userUsername').value,
+                password: document.getElementById('userPassword').value,
+                full_name: document.getElementById('userFullName').value,
+                role: document.getElementById('userRoleSelect').value
+            };
+            if (!data.username || !data.password || !data.full_name) {
+                showToast('Заполните все поля', 'error');
+                return;
+            }
+            try {
+                await apiFetch('/api/users', {
+                    method: 'POST',
+                    body: JSON.stringify(data)
+                });
+                bootstrap.Modal.getInstance(document.getElementById('userModal')).hide();
+                showToast('Пользователь добавлен ✅');
+                loadUsers();
+            } catch (error) {
+                showToast('Ошибка: ' + error.message, 'error');
+            }
+        }
+
+        async function initCars() {
+            try {
+                var cars = await apiFetch('/api/cars');
+                if (cars.length === 0) {
+                    var defaultCars = [
+                        { number: 'A123BC', driver_name: 'Иванов Иван', capacity: 5000 },
+                        { number: 'B456DE', driver_name: 'Петров Петр', capacity: 3000 },
+                        { number: 'C789FG', driver_name: 'Сидоров Сидор', capacity: 8000 }
+                    ];
+                    for (var i = 0; i < defaultCars.length; i++) {
+                        try {
+                            await apiFetch('/api/cars', {
+                                method: 'POST',
+                                body: JSON.stringify(defaultCars[i])
+                            });
+                        } catch(e) {}
+                    }
+                }
+                updateCarSelect();
+            } catch (error) {}
+        }
+
+        (function() {
+            var savedToken = localStorage.getItem('token');
+            var savedUser = localStorage.getItem('user');
+            if (savedToken && savedUser) {
+                token = savedToken;
+                currentUser = JSON.parse(savedUser);
+                initApp();
+                initCars();
+                setTimeout(function() {
+                    loadDashboard();
+                    loadProducts();
+                    loadOperations();
+                    loadLoadings();
+                    loadUsers();
+                    updateSelects();
+                }, 500);
+            }
+        })();
+
+        document.addEventListener('click', function(e) {
+            var sidebar = document.getElementById('sidebar');
+            if (window.innerWidth <= 768 && sidebar.classList.contains('open')) {
+                if (!sidebar.contains(e.target) && !e.target.closest('.sidebar-toggle')) {
+                    sidebar.classList.remove('open');
+                }
+            }
+        });
+    </script>
+</body>
+</html>

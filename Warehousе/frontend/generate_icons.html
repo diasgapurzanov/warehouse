@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Генератор иконок для PWA</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f0f2f5; }
+        .container { max-width: 600px; margin: 0 auto; text-align: center; }
+        h2 { color: #333; }
+        button { 
+            background: #667eea; 
+            color: white; 
+            border: none; 
+            padding: 15px 30px; 
+            font-size: 18px; 
+            border-radius: 10px; 
+            cursor: pointer; 
+            margin: 20px 0;
+        }
+        button:hover { background: #5a6fd6; }
+        #result { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+        #result a {
+            display: block;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            text-decoration: none;
+            color: #333;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 120px;
+            text-align: center;
+        }
+        #result a:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+        .preview { width: 50px; height: 50px; border-radius: 10px; display: block; margin: 0 auto 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>📦 Генератор иконок для PWA</h2>
+        <p>Нажмите кнопку, чтобы создать все иконки для приложения</p>
+        <button onclick="generateAll()">⬇️ Сгенерировать все иконки</button>
+        <div id="result"></div>
+    </div>
+    
+    <script>
+        function generateAll() {
+            const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+            const result = document.getElementById('result');
+            result.innerHTML = '';
+            
+            sizes.forEach(size => {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                
+                // Градиентный фон
+                const gradient = ctx.createLinearGradient(0, 0, size, size);
+                gradient.addColorStop(0, '#667eea');
+                gradient.addColorStop(1, '#764ba2');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, size, size);
+                
+                // Рамка
+                ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+                ctx.lineWidth = size * 0.02;
+                ctx.strokeRect(size * 0.05, size * 0.05, size * 0.9, size * 0.9);
+                
+                // Эмодзи 📦
+                ctx.fillStyle = 'white';
+                ctx.font = `bold ${size * 0.4}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('📦', size/2, size/2 + size * 0.05);
+                
+                // Текст "Склад"
+                ctx.fillStyle = 'rgba(255,255,255,0.8)';
+                ctx.font = `${size * 0.08}px Arial`;
+                ctx.fillText('Склад', size/2, size * 0.85);
+                
+                // Ссылка для скачивания
+                const div = document.createElement('div');
+                div.style.width = '120px';
+                div.style.padding = '10px';
+                div.style.background = 'white';
+                div.style.borderRadius = '8px';
+                div.style.boxShadow = '0 2px 10px rgba(0,0,0,0.1)';
+                
+                const img = document.createElement('img');
+                img.src = canvas.toDataURL('image/png');
+                img.style.width = '50px';
+                img.style.height = '50px';
+                img.style.borderRadius = '10px';
+                img.style.display = 'block';
+                img.style.margin = '0 auto 5px';
+                
+                const link = document.createElement('a');
+                link.download = `icon-${size}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.textContent = `${size}x${size}`;
+                link.style.display = 'block';
+                link.style.color = '#667eea';
+                link.style.textDecoration = 'none';
+                link.style.fontWeight = 'bold';
+                link.style.fontSize = '14px';
+                
+                div.appendChild(img);
+                div.appendChild(link);
+                result.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
